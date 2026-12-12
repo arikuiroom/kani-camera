@@ -978,7 +978,7 @@ body{background:#303238}
       <button id="renderCompareBtn" style="display:none">画質比較</button>
       <button id="helpBtn">使い方</button>
       <button id="reloadLatestBtn">最新版を再読み込み</button>
-      <div class="menu-version">Kani Camera Desktop v0.1.1</div>
+      <div class="menu-version">Kani Camera Desktop v0.1.2</div>
     </div>
     
     <div id="renderComparePanel" aria-label="画質比較">
@@ -1041,7 +1041,15 @@ body{background:#303238}
         <label>質感テスト</label>
         <button id="chromeTestBtn" type="button" style="grid-column:2 / 4">鏡面シルバー</button>
       </div>
-      <div class="light-row environment-row">
+      <div style="padding:8px 0;border-bottom:1px solid #666">
+<strong>環境の映り込み</strong><p id="desktopEnvName" style="overflow-wrap:anywhere">Studio Small 02</p>
+<input id="desktopEnvFile" type="file" accept=".hdr" style="max-width:100%">
+<button id="desktopEnvReset" type="button">スタジオに戻す</button>
+<div class="light-row"><label>反射強度</label><input id="desktopEnvStrength" type="range" min="0" max="3" step="0.01" value="0.38"></div>
+<div class="light-row"><label>水平回転</label><input id="desktopEnvYaw" type="range" min="-180" max="180" step="1" value="27"></div>
+<div class="light-row"><label>上下回転</label><input id="desktopEnvPitch" type="range" min="-180" max="180" step="1" value="31"></div>
+</div>
+<div class="light-row environment-row" style="display:none">
         <label>環境光</label>
         <output id="scanEnvironmentStatus">スタジオ</output>
         <button id="scanEnvironmentBtn" type="button">ライブに戻す</button>
@@ -1050,8 +1058,8 @@ body{background:#303238}
         <label for="lightMethod">方式</label>
         <select id="lightMethod">
           <option value="ibl">IBL回転</option>
-          <option value="light">ライト</option>
-          <option value="both" selected>両方</option>
+          <option value="light" selected>ライト</option>
+          <option value="both">両方</option>
         </select>
       </div>
       <div class="light-row">
@@ -1251,7 +1259,7 @@ body{background:#303238}
   <div id="startOverlay">
     <div id="startCard">
       <h1>カニギターカメラ</h1>
-      <div class="start-version">Kani Camera Desktop v0.1.1</div>
+      <div class="start-version">Kani Camera Desktop v0.1.2</div>
       <div class="start-actions">
         <div class="start-primary-actions">
           <button id="startCamera">カメラを開始</button>
