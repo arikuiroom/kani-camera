@@ -2521,6 +2521,7 @@ placementModeBtn?.addEventListener('click', () => setTransformMode('placement'))
 guitarModeBtn?.addEventListener('click', () => setTransformMode('guitar'));
 
 canvas.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'mouse') e.preventDefault();
   boostLiveFps();
   if (transformMode === 'guitar') {
     showFloorGuideDuringGuitarGesture = true;
@@ -2554,9 +2555,24 @@ canvas.addEventListener('pointermove', (e) => {
     const dx = e.clientX - prev.x;
     const dy = e.clientY - prev.y;
 
-    if (e.pointerType === 'mouse' && (e.buttons & 2 || e.shiftKey)) {
+    if (e.pointerType === 'mouse' && ((e.buttons & 4) || ((e.buttons & 1) && e.shiftKey))) {
       const target = transformMode === 'placement' ? ensurePlacementGroup() : model;
       target.position.x += dx * 0.0045; target.position.y -= dy * 0.0045;
+      updateVirtualFloor(); updateGroundShadow(); updateShadowFromDirectControls(); return;
+    }
+    if (e.pointerType === 'mouse' && (e.buttons & 2)) {
+      const target = transformMode === 'placement' ? ensurePlacementGroup() : model;
+      const rect = canvas.getBoundingClientRect();
+      const pivot = target.getWorldPosition(new THREE.Vector3()).project(camera);
+      const cx = rect.left + (pivot.x + 1) * rect.width / 2;
+      const cy = rect.top + (1 - pivot.y) * rect.height / 2;
+      const ax = prev.x - cx, ay = prev.y - cy;
+      const bx = e.clientX - cx, by = e.clientY - cy;
+      if (Math.hypot(ax, ay) > 8 && Math.hypot(bx, by) > 8) {
+        const delta = Math.atan2(ax * by - ay * bx, ax * bx + ay * by);
+        const axis = camera.getWorldDirection(new THREE.Vector3()).normalize();
+        target.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(axis, delta));
+      }
       updateVirtualFloor(); updateGroundShadow(); updateShadowFromDirectControls(); return;
     }
     // Screen-relative 3D rotation.
