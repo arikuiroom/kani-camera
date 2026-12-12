@@ -1805,6 +1805,24 @@ function boostLiveFps(now = performance.now()) {
   interactionBoostUntil = Math.max(interactionBoostUntil, now + INTERACTION_TAIL_MS);
 }
 
+let desktopEnvironmentTarget = null;
+let desktopEnvironmentRequest = 0;
+function applyDesktopEnvironment() {
+  if (!model) return;
+  const env = desktopEnvironmentTarget?.texture || studioEnvironment;
+  const strength = Number(document.getElementById('desktopEnvStrength').value);
+  const yaw = THREE.MathUtils.degToRad(Number(document.getElementById('desktopEnvYaw').value));
+  const pitch = THREE.MathUtils.degToRad(Number(document.getElementById('desktopEnvPitch').value));
+  model.traverse(o => {
+    if (!o.isMesh || !o.material) return;
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+      if (!m.isMeshStandardMaterial) continue;
+      if (m.envMap !== env) { m.envMap = env; m.needsUpdate = true; }
+      m.envMapIntensity = strength;
+      m.envMapRotation?.set(pitch, yaw, 0);
+    }
+  });
+}
 function render(now = 0) {
   requestAnimationFrame(render);
   const frameInterval = (touches.size > 0 || now < interactionBoostUntil)
@@ -1839,6 +1857,7 @@ function render(now = 0) {
       }
     });
   }
+  applyDesktopEnvironment();
   renderer.render(scene, camera);
 }
 requestAnimationFrame(render);
@@ -2946,6 +2965,7 @@ captureBtn.addEventListener('click', () => {
 
   const source = getActiveBackgroundSource();
   if (!model) return;
+  applyDesktopEnvironment();
   if (!source) setSaveFormat('png');
 
   const liveViewport = getCaptureViewport();
@@ -3126,3 +3146,39 @@ document.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.f
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('wheel',e=>{e.preventDefault();if(!model)return;const t=transformMode==='placement'?ensurePlacementGroup():model;t.scale.multiplyScalar(Math.exp(-e.deltaY*0.001));updateVirtualFloor();updateGroundShadow();updateShadowFromDirectControls();boostLiveFps();},{passive:false});
 startOverlay.style.display='none';video.style.display='none';setSaveFormat('png');
+
+const desktopEnvFile = document.getElementById('desktopEnvFile');
+const desktopEnvName = document.getElementById('desktopEnvName');
+desktopEnvFile.addEventListener('change', async () => {
+  const file = desktopEnvFile.files?.[0]; desktopEnvFile.value = '';
+  if (!file) return;
+  const request = ++desktopEnvironmentRequest;
+  desktopEnvName.textContent = '読み込み中…';
+  const url = URL.createObjectURL(file);
+  let hdr, generator, next;
+  try {
+    hdr = await new RGBELoader().loadAsync(url);
+    if (request !== desktopEnvironmentRequest) return;
+    generator = new THREE.PMREMGenerator(renderer);
+    next = generator.fromEquirectangular(hdr);
+    const previous = desktopEnvironmentTarget;
+    desktopEnvironmentTarget = next; next = null;
+    applyDesktopEnvironment(); previous?.dispose();
+    desktopEnvName.textContent = file.name; boostLiveFps();
+  } catch (err) {
+    console.error(err);
+    if (request === desktopEnvironmentRequest) desktopEnvName.textContent = '読み込み失敗（以前の環境を維持）';
+  } finally { hdr?.dispose(); generator?.dispose(); next?.dispose(); URL.revokeObjectURL(url); }
+});
+document.getElementById('desktopEnvReset').onclick = () => {
+  ++desktopEnvironmentRequest;
+  const previous = desktopEnvironmentTarget; desktopEnvironmentTarget = null;
+  document.getElementById('desktopEnvStrength').value = '0.38';
+  document.getElementById('desktopEnvYaw').value = '27';
+  document.getElementById('desktopEnvPitch').value = '31';
+  desktopEnvName.textContent = 'Studio Small 02';
+  applyDesktopEnvironment(); previous?.dispose(); boostLiveFps();
+};
+for (const id of ['desktopEnvStrength','desktopEnvYaw','desktopEnvPitch']) {
+  document.getElementById(id).addEventListener('input', () => {applyDesktopEnvironment(); boostLiveFps();});
+}
